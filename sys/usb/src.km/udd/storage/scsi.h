@@ -212,4 +212,19 @@ typedef struct SCSI_cmd_block
 # define FALSE 0
 #endif
 
+/* SCSI command wrappers (defined in scsi.c) */
+long usb_inquiry(short *handle, unsigned char lun, void *buf);
+long usb_request_sense(short *handle, unsigned char lun, char *sense_buf);
+long usb_test_unit_ready(short *handle, unsigned char lun, int retries);
+long poll_floppy_ready(short *handle, unsigned char lun);
+long usb_mode_sense_10(short *handle, unsigned char lun, unsigned char pagecode,
+		unsigned char subpagecode, unsigned short len, void *buf);
+long usb_mode_sense_6(short *handle, unsigned char lun, unsigned char pagecode,
+		unsigned char subpagecode, unsigned char len, void *buf);
+long usb_read_capacity(short *handle, unsigned char lun, void *buf);
+long usb_read_10(short *handle, unsigned char lun, unsigned long start,
+		unsigned short blocks, void *buf, unsigned long transferlen, char *sense);
+long usb_write_10(short *handle, unsigned char lun, unsigned long start,
+		unsigned short blocks, void *buf, unsigned long transferlen, char *sense);
+
 #endif /* _SCSI_H */

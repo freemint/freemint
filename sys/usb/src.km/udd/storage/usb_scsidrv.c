@@ -21,7 +21,6 @@ extern long usb_stor_get_info(struct usb_device *, struct us_data *, block_dev_d
 extern void part_init(long global_lun_id, block_dev_desc_t *block_desc);
 
 extern void usb_stor_eject (long);
-extern long usb_request_sense (short *handle, unsigned char lun, char *sense_buf);
 
 #define USBNAME "USB Mass Storage"
 #define MAX_HANDLES 32
