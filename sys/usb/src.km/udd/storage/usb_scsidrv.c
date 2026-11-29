@@ -13,6 +13,7 @@
 #include "../../usb_api.h"
 #include "usb_storage.h"
 #include "usb_scsidrv.h"
+#include "transport.h"
 
 extern struct mass_storage_dev mass_storage_dev[USB_MAX_STOR_DEV];
 extern block_dev_desc_t usb_block_desc[MAX_TOTAL_LUN_NUM];

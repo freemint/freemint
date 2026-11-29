@@ -11,6 +11,7 @@ COBJS = \
 	install.c \
 	polling.c \
 	scsi.c \
+	transport.c \
 	usb_scsidrv.c \
 	usb_storage.c \
 	xhdi.c \
