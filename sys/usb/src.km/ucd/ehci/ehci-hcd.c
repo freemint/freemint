@@ -679,8 +679,7 @@ static void *bounce_alloc(struct ehci *gehci, long size)
 		ALERT(("EHCI: static bounce too small (need %ld, have %ld)", size, (long)EHCI_TOS_BOUNCE_SIZE));
 		return NULL;
 	}
-	return (void *)(((unsigned long)gehci->tos_bounce + (M68K_CACHE_LINE_SIZE - 1))
-	                & ~((unsigned long)M68K_CACHE_LINE_SIZE - 1));
+	return (void *)gehci->tos_bounce;
 #else
 	return (void *)kmalloc(size);
 #endif
@@ -733,10 +732,12 @@ static long ehci_submit_async(struct usb_device *dev, unsigned long pipe, void *
 	 * let cpushl either clobber RAM EHCI just DMA'd (data buffer post-DMA)
 	 * or RAM some other DMA agent wrote (req pre-DMA).
 	 *
-	 * Bounce req and/or the data buffer through a cache-line-aligned
-	 * scratch buffer so the pre-DMA flush and post-DMA invalidate only
-	 * touch cache lines we exclusively own.
-	 *
+	 * Bounce req and/or the data buffer through a scratch buffer so the
+	 * pre-DMA flush and post-DMA invalidate only touch cache lines we
+	 * exclusively own. The data buffer lands on a 4K page boundary (see
+	 * EHCI_BOUNCE_BUF_ALIGN) so ehci_td_buffer() always has 5 full page
+	 * pointers of capacity, independent of the caller buffer's first-page
+	 * offset.
 	 */
 	{
 		long req_pad = (req != NULL) ? M68K_CACHE_LINE_SIZE : 0;
@@ -750,30 +751,35 @@ static long ehci_submit_async(struct usb_device *dev, unsigned long pipe, void *
 		if (req_pad || buf_pad)
 		{
 			char *base;
-			bounce_buf = bounce_alloc(gehci, req_pad + buf_pad + M68K_CACHE_LINE_SIZE);
+			bounce_buf = bounce_alloc(gehci, req_pad + buf_pad + EHCI_BOUNCE_BUF_ALIGN);
 			if (bounce_buf == NULL)
 			{
 				DEBUG(("EHCI: bounce alloc failed (%ld bytes)",
-				       req_pad + buf_pad + M68K_CACHE_LINE_SIZE));
+				       req_pad + buf_pad + EHCI_BOUNCE_BUF_ALIGN));
 				unlock_usb(&gehci->job_in_progress);
 				dev->status = USB_ST_BUF_ERR;
 				return -1;
 			}
 			base = (char *)(((unsigned long)bounce_buf
-			                 + (M68K_CACHE_LINE_SIZE - 1))
-			                & ~((unsigned long)M68K_CACHE_LINE_SIZE - 1));
-			if (req_pad)
-			{
-				memcpy(base, req, sizeof(*req));
-				req = (struct devrequest *)base;
-				base += req_pad;
-			}
+			                 + (EHCI_BOUNCE_BUF_ALIGN - 1))
+			                & ~((unsigned long)EHCI_BOUNCE_BUF_ALIGN - 1));
+			/* Data buffer goes first so it lands on the page boundary.
+			 * req follows on the next cache line (buf_pad is a multiple
+			 * of M68K_CACHE_LINE_SIZE), which keeps req on its own
+			 * cache lines for coherent pre-DMA flush.
+			 */
 			if (buf_pad)
 			{
 				buffer = base;
 				bounce_is_in = usb_pipein(pipe) ? 1 : 0;
 				if (!bounce_is_in)
 					memcpy(buffer, orig_buffer, length);
+				base += buf_pad;
+			}
+			if (req_pad)
+			{
+				memcpy(base, req, sizeof(*req));
+				req = (struct devrequest *)base;
 			}
 		}
 	}

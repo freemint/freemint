@@ -180,6 +180,17 @@ struct QH {
 	unsigned char fill[16];
 };
 
+/*
+ * Bounce buffer alignment. The data portion must start on a 4K page so
+ * ehci_td_buffer() always has 5 full page pointers (5 * 4096 bytes) of
+ * capacity to accommodate any length returned by max_transfer_len().
+ * max_transfer_len() is computed from the caller's (possibly misaligned)
+ * buffer; if the bounce landed at a different first-page offset, a
+ * shorter-than-expected qTD capacity could cause ehci_td_buffer() to run
+ * out of pointers mid-transfer and abandon the TD.
+ */
+#define EHCI_BOUNCE_BUF_ALIGN 4096
+
 #ifdef TOSONLY
 #define EHCI_TOS_BOUNCE_SIZE 65536
 #endif
@@ -210,7 +221,7 @@ struct ehci {
 	unsigned short companion;
 	char job_in_progress;
 #ifdef TOSONLY
-	unsigned char tos_bounce[EHCI_TOS_BOUNCE_SIZE + M68K_CACHE_LINE_SIZE];
+	unsigned char tos_bounce[EHCI_TOS_BOUNCE_SIZE + EHCI_BOUNCE_BUF_ALIGN];
 #endif
 };
 
