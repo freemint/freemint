@@ -2327,6 +2327,15 @@ long usb_lowlevel_init(void *ucd_priv)
 	ohci->ctrl_num      = saved_ctrl_num;
 	ohci->controller_if = saved_controller_if;
 
+#ifdef __mcoldfire__
+	/* Initialise job_in_progress such that both cache AND RAM hold 0.
+	 * On ColdFire V4e, TAS bypasses the dcache: the memset above only
+	 * updated the cache, leaving kmalloc's garbage in RAM at the lock
+	 * byte. The first lock_usb would read that garbage via TAS.
+	 */
+	unlock_usb(&ohci->job_in_progress);
+#endif
+
 	/* this must be aligned to a 256 byte boundary */
 	ohci->hcca_unaligned = (struct ohci_hcca *)kmalloc(sizeof(struct ohci_hcca) + 256);
 	if(ohci->hcca_unaligned == NULL)

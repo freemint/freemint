@@ -1343,14 +1343,30 @@ long usb_lowlevel_init(void *ucd_priv)
 
 	struct ehci *gehci = (struct ehci*)ucd_priv;
 
-	gehci->job_in_progress = 0;
+#ifdef TOSONLY
+	/* Enter supervisor mode for the whole init:
+	 *  - ehci_bus_init() below issues PCI-BIOS calls,
+	 *  - the EHCI MMIO window at gehci->hccr/hcor is supervisor-only,
+	 *  - unlock_usb()'s cpushl burst (ColdFire) is supervisor-only.
+	 */
+	unsigned long oldmode = (Super(1L) ? 0L: Super(0L));
+#endif
+
+#ifdef __mcoldfire__
+	/* Initialise job_in_progress such that both cache AND RAM hold 0.
+	 * On ColdFire V4e, TAS bypasses the dcache: ehci_alloc_ucdif's
+	 * memset only updated the cache, leaving kmalloc's garbage in RAM
+	 * at the lock byte. The first lock_usb would read that garbage
+	 * via TAS.
+	 */
+	unlock_usb(&gehci->job_in_progress);
+#endif
 
 	gehci->qh_list_unaligned = (struct QH *)kmalloc(sizeof(struct QH) + 32);
 	if(gehci->qh_list_unaligned == NULL)
 	{
 		DEBUG(("QHs malloc failed"));
-		hc_free_buffers(gehci);
-		return(-1);
+		goto super_fail;
 	}
 	gehci->qh_list = (struct QH *)(((unsigned long)gehci->qh_list_unaligned + 31) & ~31);
 	memset(gehci->qh_list, 0, sizeof(struct QH));
@@ -1359,8 +1375,7 @@ long usb_lowlevel_init(void *ucd_priv)
 	if(gehci->qh_unaligned == NULL)
 	{
 		DEBUG(("QHs malloc failed"));
-		hc_free_buffers(gehci);
-		return(-1);
+		goto super_fail;
 	}
 	gehci->qh = (struct QH *)(((unsigned long)gehci->qh_unaligned + 31) & ~31);
 	memset(gehci->qh, 0, sizeof(struct QH));
@@ -1371,8 +1386,7 @@ long usb_lowlevel_init(void *ucd_priv)
 		if(gehci->td_unaligned[i] == NULL)
 		{
 			DEBUG(("TDs malloc failed"));
-			hc_free_buffers(gehci);
-			return(-1);
+			goto super_fail;
 		}
 		gehci->td[i] = (struct qTD *)(((unsigned long)gehci->td_unaligned[i] + 31) & ~31);
 		memset(gehci->td[i], 0, sizeof(struct qTD));
@@ -1382,23 +1396,15 @@ long usb_lowlevel_init(void *ucd_priv)
 	if(gehci->descriptor == NULL)
 	{
 		DEBUG(("decriptor malloc failed"));
-		hc_free_buffers(gehci);
-		return(-1);
+		goto super_fail;
 	}
 	memcpy(gehci->descriptor, &rom_descriptor, sizeof(struct descriptor));
 
 	if(ehci_bus_init(gehci))
 	{
-		hc_free_buffers(gehci);
-		return (-1);
+		goto super_fail;
 	};
 
-#ifdef TOSONLY
-	/* From here on we touch EHCI PCI MMIO at gehci->hccr/hcor; on TOSONLY
-	 * that window is supervisor-only
-	 */
-	unsigned long oldmode = (Super(1L) ? 0L: Super(0L));
-#endif
 	gehci->hcor = (struct ehci_hcor *)((unsigned long)gehci->hccr + HC_LENGTH(ehci_readl(&gehci->hccr->cr_capbase)));
 
 	/* Get bus addresses */
