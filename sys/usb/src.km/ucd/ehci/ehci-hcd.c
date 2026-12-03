@@ -1198,9 +1198,24 @@ static long ehci_submit_root(struct usb_device *dev, unsigned long pipe, void *b
 						*/
 						ret = handshake(status_reg, EHCI_PS_PR, 0,
 								2 * 1000L);
-						if (!ret)
-							gehci->portreset |=
-								1 << le2cpu16(req->index);
+						if (!ret) {
+							/*
+							 * If the port is connected but did not enable
+							 * after reset, it is a full-speed device:
+							 * release it to the companion controller.
+							 */
+							reg = ehci_readl(status_reg);
+							if ((reg & (EHCI_PS_PE | EHCI_PS_CS)) == EHCI_PS_CS
+							    && !ehci_is_TDI()) {
+								DEBUG(("port %d full speed --> companion", le2cpu16(req->index)));
+								reg = (reg & ~EHCI_PS_CLEAR) | EHCI_PS_PO;
+								ehci_writel(status_reg, reg);
+								gehci->companion |= (1 << (le2cpu16(req->index) - 1));
+							} else {
+								gehci->portreset |=
+									1 << le2cpu16(req->index);
+							}
+						}
 						else
 							ALERT(("port(%d) reset error",
 								le2cpu16(req->index) - 1));
