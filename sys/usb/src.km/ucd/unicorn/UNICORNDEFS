@@ -31,4 +31,4 @@ LDEXTRA_col = $(LDEXTRA_ucd)
 #
 # all default targets
 #
-unicorntargets = 02060 deb 000 col prg
+unicorntargets = 02060 deb 000 prg #col
