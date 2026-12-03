@@ -480,6 +480,7 @@ usb_hub_events(struct usb_hub_device *hub)
 	{
 		struct usb_port_status portsts;
 		unsigned short portstatus, portchange;
+		int connect_handled = 0;
 		(void) portstatus;
 
 		if (usb_get_port_status(dev, i + 1, &portsts) < 0)
@@ -496,6 +497,7 @@ usb_hub_events(struct usb_hub_device *hub)
 		if (portchange & USB_PORT_STAT_C_CONNECTION)
 		{
 			changed |= USB_PORT_STAT_C_CONNECTION;
+			connect_handled = 1;
 			DEBUG(("port %ld connection change", i + 1));
 
 			/* If something disconnected on an external hub, return
@@ -519,8 +521,12 @@ usb_hub_events(struct usb_hub_device *hub)
 
 			/* EM interference sometimes causes bad shielded USB
 			 * devices to be shutdown by the hub, this hack enables
-			 * them again. Works at least with mouse driver */
-			if (!(portstatus & USB_PORT_STAT_ENABLE) &&
+			 * them again. Works at least with mouse driver.
+			 * Skip if the C_CONNECTION branch above already
+			 * re-enumerated this port so we don't do it twice.
+			 */
+			if (!connect_handled &&
+			     !(portstatus & USB_PORT_STAT_ENABLE) &&
 			     (portstatus & USB_PORT_STAT_CONNECTION) &&
 			     ((dev->children[i])))
 			{
