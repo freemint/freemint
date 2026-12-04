@@ -1734,6 +1734,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 	if(urb == NULL)
 	{
 		FORCE(("submit_common_msg malloc failed"));
+		dev->status = USB_ST_BUF_ERR;
 		unlock_usb(&ohci->job_in_progress);
 		return -1;
 	}
@@ -1769,6 +1770,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 	if(!maxsize)
 	{
 		DEBUG(("submit_common_message: pipesize for pipe %lx is zero", pipe));
+		dev->status = USB_ST_BUF_ERR;
 		kfree(urb);
 		unlock_usb(&ohci->job_in_progress);
 #ifdef TOSONLY
@@ -1799,6 +1801,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 			if (urb->bounce_buf == NULL)
 			{
 				FORCE(("submit_common_msg: bounce alloc failed"));
+				dev->status = USB_ST_BUF_ERR;
 				kfree(urb);
 				unlock_usb(&ohci->job_in_progress);
 #ifdef TOSONLY
