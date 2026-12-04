@@ -716,7 +716,7 @@ static long ehci_submit_async(struct usb_device *dev, unsigned long pipe, void *
 	if (!lock_usb(&gehci->job_in_progress))
 	{
 		DEBUG(("Another USB job in progress -- must not happen"));
-		dev->status = USB_ST_BUF_ERR;
+		dev->status = USB_ST_NOT_PROC;
 		return -1;
 	}
 

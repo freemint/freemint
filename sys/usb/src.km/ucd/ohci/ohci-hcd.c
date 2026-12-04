@@ -1718,7 +1718,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 	if (!lock_usb(&ohci->job_in_progress))
 	{
 		DEBUG(("submit_common_msg: another USB job in progress"));
-		dev->status = USB_ST_BUF_ERR;
+		dev->status = USB_ST_NOT_PROC;
 #ifdef TOSONLY
 		if (oldmode) SuperToUser(oldmode);
 #endif
