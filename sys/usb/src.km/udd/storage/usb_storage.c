@@ -869,6 +869,12 @@ retry_it:
 
 			memset(buf_addr, 0xaa, transferlen);
 			blkcnt -= blks;
+			/* No sense data but the call failed: surface a
+			 * read error so the caller doesn't mistake the
+			 * returned blkcnt for a success count.
+			 */
+			if (!error_code)
+				error_code = EREAD;
 			break;
 		}
 		start += smallblks;
@@ -942,6 +948,12 @@ retry_it:
 
 			memset(buf_addr, 0xaa, transferlen);
 			blkcnt -= blks;
+			/* No sense data but the call failed: surface a
+			 * write error so the caller doesn't mistake the
+			 * returned blkcnt for a success count.
+			 */
+			if (!error_code)
+				error_code = EWRITE;
 			break;
 		}
 		start += smallblks;
