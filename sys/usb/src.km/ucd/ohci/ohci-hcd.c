@@ -704,7 +704,7 @@ static int sohci_submit_job(ohci_t *ohci, urb_priv_t *urb, struct devrequest *se
 			break;
 	}
 	ed->purb = urb;
-	if(size >= (N_URB_TD - 1))
+	if(size > N_URB_TD)
 	{
 		urb_free_priv(purb_priv);
 		FORCE(("need %d TDs, only have %d", size, N_URB_TD));
@@ -716,7 +716,7 @@ static int sohci_submit_job(ohci_t *ohci, urb_priv_t *urb, struct devrequest *se
 	purb_priv->ed = ed;
 	purb_priv->actual_length = 0;
 	/* allocate the TDs */
-	/* note that td[0] was allocated in ep_add_ed */
+	/* note that the dummy td was allocated in ep_add_ed */
 	for(i = 0; i < size; i++)
 	{
 		purb_priv->td[i] = td_alloc(ohci, dev);
