@@ -2105,6 +2105,11 @@ vttusb_ioctl(struct ucdif *u, short cmd, long arg)
 
 			break;
 		}
+		case GET_MAX_XFER_SIZE :
+		{
+			/* No HCD-side limit to expose */
+			return ENOSYS;
+		}
 		default:
 		{
 			return ENOSYS;

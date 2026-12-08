@@ -849,12 +849,23 @@ usb_stor_read(long global_lun_id, unsigned long blknr, unsigned long blkcnt, voi
 
 	do
 	{
-		/* XXX need some comment here */
+		/* Max transfer length calculation */
+		unsigned long max_blk = USB_MAX_READ_BLK; /* Max SCSI limit (blocks) */
+		unsigned long limit_bytes =
+			mass_storage_dev[usb_block_desc[global_lun_id].storage_dev_id].max_xfer_bytes; /* Max USB HCD limit (bytes) */
+		unsigned long blksz = usb_block_desc[global_lun_id].blksz; /* LUN block size */
 		retry = 2;
-		if(blks > USB_MAX_READ_BLK)
-			smallblks = USB_MAX_READ_BLK;
-		else
-			smallblks = (unsigned short) blks;
+		if (limit_bytes && blksz)
+		{
+			unsigned long limit_blk = limit_bytes / blksz; /* USB HCD limit in blocks */
+			if (limit_blk && limit_blk < max_blk)
+				max_blk = limit_blk;
+		}
+		else if (USB_STOR_DEFAULT_MAX_XFER_BLK < max_blk) /* If the HCD didn't expose a limit, use the default */
+		{
+			max_blk = USB_STOR_DEFAULT_MAX_XFER_BLK;
+		}
+		smallblks = (blks > max_blk) ? (unsigned short)max_blk : (unsigned short)blks;
 retry_it:
 		transferlen = usb_block_desc[global_lun_id].blksz * smallblks;
 		memset(sense, 0, sizeof(sense));
@@ -927,12 +938,23 @@ usb_stor_write(long global_lun_id, unsigned long blknr, unsigned long blkcnt, vo
 
 	do
 	{
-		/* XXX need some comment here */
+		/* Max transfer length calculation */
+		unsigned long max_blk = USB_MAX_READ_BLK; /* Max SCSI limit (blocks) */
+		unsigned long limit_bytes =
+			mass_storage_dev[usb_block_desc[global_lun_id].storage_dev_id].max_xfer_bytes; /* Max USB HCD limit (bytes) */
+		unsigned long blksz = usb_block_desc[global_lun_id].blksz; /* LUN block size */
 		retry = 2;
-		if(blks > USB_MAX_READ_BLK)
-			smallblks = USB_MAX_READ_BLK;
-		else
-			smallblks = (unsigned short)blks;
+		if (limit_bytes && blksz)
+		{
+			unsigned long limit_blk = limit_bytes / blksz; /* USB HCD limit in blocks */
+			if (limit_blk && limit_blk < max_blk)
+				max_blk = limit_blk;
+		}
+		else if (USB_STOR_DEFAULT_MAX_XFER_BLK < max_blk) /* If the HCD didn't expose a limit, use the default */
+		{
+			max_blk = USB_STOR_DEFAULT_MAX_XFER_BLK;
+		}
+		smallblks = (blks > max_blk) ? (unsigned short)max_blk : (unsigned short)blks;
 retry_it:
 		transferlen = usb_block_desc[global_lun_id].blksz * smallblks;
 		memset(sense, 0, sizeof(sense));
@@ -1381,6 +1403,18 @@ storage_probe(struct usb_device *dev, unsigned int ifnum)
 	}
 
 	mass_storage_dev[i].target = dev->devnum;
+
+	/* Get the HCD's max trasnfer limit. ENOSYS from older HCDs is expected
+	 * and leaves max_xfer_bytes=0, which falls back to the default limit
+	 */
+	{
+		struct ucdif *ucd = dev->controller;
+		unsigned long limit_bytes = 0;
+		if ((*ucd->ioctl)(ucd, GET_MAX_XFER_SIZE, (long)&limit_bytes) == E_OK)
+			mass_storage_dev[i].max_xfer_bytes = limit_bytes;
+		else
+			mass_storage_dev[i].max_xfer_bytes = 0;
+	}
 
 	/* Optical drives need extra time to settle */
 	if (mass_storage_dev[i].usb_stor.subclass == US_SC_8020)

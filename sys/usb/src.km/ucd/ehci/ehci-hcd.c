@@ -1700,6 +1700,13 @@ ehci_ioctl(struct ucdif *u, short cmd, long arg)
 
 			break;
 		}
+#ifdef TOSONLY
+		case GET_MAX_XFER_SIZE :
+		{
+			*(unsigned long *)arg = EHCI_TOS_BOUNCE_SIZE - EHCI_BOUNCE_BUF_ALIGN;
+			break;
+		}
+#endif
 		default:
 		{
 			return ENOSYS;

@@ -2539,6 +2539,17 @@ ohci_ioctl(struct ucdif *u, short cmd, long arg)
 					     int_msg->interval);
 			break;
 		}
+		case GET_MAX_XFER_SIZE:
+		{
+			unsigned long limit = (unsigned long)N_URB_TD * 4096UL;
+#ifdef TOSONLY
+			unsigned long bounce_limit = OHCI_TOS_BOUNCE_SIZE - 2UL * M68K_CACHE_LINE_SIZE;
+			if (limit > bounce_limit)
+				limit = bounce_limit;
+#endif
+			*(unsigned long *)arg = limit;
+			break;
+		}
 		default:
 		{
 			return ENOSYS;

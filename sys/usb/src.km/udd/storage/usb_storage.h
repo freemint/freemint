@@ -42,7 +42,10 @@ struct mass_storage_dev {
 	struct us_data usb_stor;
 	block_dev_desc_t *usb_block_desc[MAX_LUN_NUM_PER_DEV];	/* LUNs structs */
 	char num_luns;						/* Number of LUNs exposed by this device */
+	unsigned long	max_xfer_bytes;				/* HCD's max transfer size limit in bytes */
 };
+
+#define USB_STOR_DEFAULT_MAX_XFER_BLK	240	/* Same as u-boot/Linux (120 KB @ 512 B) */
 
 /* Polling flags (defined in vectors.S, configured by SETTER.PRG) */
 extern int enable_flop_mediach;
