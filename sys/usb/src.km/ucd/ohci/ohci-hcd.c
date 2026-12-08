@@ -1880,12 +1880,11 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 			break;
 		}
 	}
-	/* On timeout for an interrupt pipe, empty the ED's TD queue before we
-	 * free the bounce buffer. The interrupt ED stays on the periodic list
-	 * and the HC will keep polling it; if hwCBP still points at the freed
-	 * buffer, the HC corrupts memory when data eventually arrives.
+	/* On timeout, empty the ED's TD queue before we free the bounce buffer.
+	 * If we leave hwHeadP/hwTailP pointing at the freed TDs, the HC will walk
+	 * that memory on the next frame.
 	 */
-	if(timed_out && usb_pipeint(pipe) && urb->ed)
+	if(timed_out && urb->ed)
 		ed_cancel_queued_tds(urb->ed);
 	if(usb_pipein(pipe) && buffer && transfer_len > 0)
 	{
