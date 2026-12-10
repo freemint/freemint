@@ -496,6 +496,32 @@ static void ehci_mdelay_1_ikbd(void)
  * EHCI functions
  */
 
+/* Return non-zero when an OHCI companion driver is currently registered
+ * with the USB stack. Each registered UCD owns a root-hub usb_device,
+ * so walking the device table via the exported usb_get_dev_index() is
+ * enough -- we do not need the core's internal allucdifs list (which
+ * is not exported to loadable UCD modules).
+ */
+static int
+ehci_has_companion(void)
+{
+	long i;
+
+	for (i = 0; i < USB_MAX_DEVICE; i++)
+	{
+		struct usb_device *dev = usb_get_dev_index(i);
+		struct ucdif *u;
+
+		if (!dev)
+			continue;
+		u = dev->controller;
+		if (u && strncmp(u->name, "ohci", 4) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+
 static inline long max_transfer_len(struct ehci *gehci,void *buf)
 {
 	unsigned long maxlen, first_page_offset;
@@ -1171,6 +1197,21 @@ static long ehci_submit_root(struct usb_device *dev, unsigned long pipe, void *b
 				case USB_PORT_FEAT_RESET:
 					if((reg & (EHCI_PS_PE | EHCI_PS_CS)) == EHCI_PS_CS && !ehci_is_TDI() && EHCI_PS_IS_LOWSPEED(reg))
 					{
+						if (!ehci_has_companion())
+						{
+							/* No OHCI driver loaded. Hand-off would pass the
+							 * port to a companion that is not initialized, and
+							 * the hardware PO auto-clear depends on the companion
+							 * being operational.
+							 *
+							 * Fake a reset-complete so the hub abandons the
+							 * device and leaves PortOwner=0 for future plugs.
+							 */
+							DEBUG(("port %d low speed, no companion -- not handed off",
+							       le2cpu16(req->index)));
+							gehci->portreset |= 1 << le2cpu16(req->index);
+							break;
+						}
 						/* Low speed device, give up ownership. */
 						DEBUG(("port %d low speed --> companion", le2cpu16(req->index)));
 						reg |= EHCI_PS_PO;
@@ -1207,10 +1248,19 @@ static long ehci_submit_root(struct usb_device *dev, unsigned long pipe, void *b
 							reg = ehci_readl(status_reg);
 							if ((reg & (EHCI_PS_PE | EHCI_PS_CS)) == EHCI_PS_CS
 							    && !ehci_is_TDI()) {
-								DEBUG(("port %d full speed --> companion", le2cpu16(req->index)));
-								reg = (reg & ~EHCI_PS_CLEAR) | EHCI_PS_PO;
-								ehci_writel(status_reg, reg);
-								gehci->companion |= (1 << (le2cpu16(req->index) - 1));
+								if (!ehci_has_companion()) {
+									/* No companion driver, no hand-off.
+									 * (See LS branch above).
+									 */
+									DEBUG(("port %d full speed, no companion -- not handed off",
+									       le2cpu16(req->index)));
+									gehci->portreset |= 1 << le2cpu16(req->index);
+								} else {
+									DEBUG(("port %d full speed --> companion", le2cpu16(req->index)));
+									reg = (reg & ~EHCI_PS_CLEAR) | EHCI_PS_PO;
+									ehci_writel(status_reg, reg);
+									gehci->companion |= (1 << (le2cpu16(req->index) - 1));
+								}
 							} else {
 								gehci->portreset |=
 									1 << le2cpu16(req->index);
