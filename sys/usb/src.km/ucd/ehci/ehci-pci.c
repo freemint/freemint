@@ -334,11 +334,20 @@ long ehci_interrupt_handle(long param, long biosparam)
 				continue;
 			if(ehci->companion & (1 << i))
 			{
-				/* Low speed device, give up ownership. */
-				pstatus |= EHCI_PS_PO;
-				ehci_writel(&ehci->hcor->or_portsc[i], pstatus);
+				/* When a disconnect occurs on a port controlled
+				 * by the companion HC, the disconnect event is
+				 * detected by both the companion and the EHCI port
+				 * ownership control. Then the port ownership is
+				 * immediately returned to the EHCI controller.
+				 *
+				 * Hardware has done that, PO is clear and the
+				 * port is ours again. Unset the companion flag.
+				 */
+				DEBUG(("EHCI IRQ: port %ld returned by HW, PORTSC=%08lx",
+				       (long)i, pstatus));
+				ehci->companion &= ~(1 << i);
 			}
-			else if(pstatus & EHCI_PS_CSC)
+			if(pstatus & EHCI_PS_CSC)
 			{
 				need_wakeup = 1;
 			}
