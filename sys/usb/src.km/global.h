@@ -192,6 +192,22 @@ long	_cdecl ksprintf		(char *buf, long buflen, const char *fmt, ...) __attribute
 
 #ifdef DEV_DEBUG
 
+#if __KERNEL__ != 3
+# include <stdio.h>	/* vsnprintf for LIBCMINI builds (usbtool.acc) */
+
+/* mint/debug.h (pulled in via cookie.h -> mint/mint.h when __KERNEL__ == 1,
+ * i.e. usbtool.acc) installs empty DEBUG/TRACE macros — drop them so our
+ * redefinition below doesn't trigger -Werror=redefined.
+ */
+#undef FORCE
+#undef ALERT
+#undef DEBUG
+#undef TRACE
+#undef ASSERT
+
+#endif
+
+
 /* Debug console output for TOS */
 static char tos_debugbuffer[512];
 
@@ -206,7 +222,11 @@ static void tos_printmsg(const char *fmt, ...)
 	va_list args;
 
 	va_start (args, fmt);
-	kvsprintf (tos_debugbuffer, sizeof(tos_debugbuffer)-1, fmt, args);
+#if __KERNEL__ == 3
+	kvsprintf (tos_debugbuffer, sizeof(tos_debugbuffer)-1, fmt, args); /* For TOS drivers */
+#else
+	vsnprintf (tos_debugbuffer, sizeof(tos_debugbuffer)-1, fmt, args); /* For usbtool.acc (libcmini) */
+#endif
 	va_end (args);
 
 	int i = 0;
