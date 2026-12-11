@@ -362,6 +362,7 @@ void redraw(short w_handle, short x, short y, short w, short h)
 	rd.g_w = w;
 	rd.g_h = h;
 	wind_get(w_handle, WF_WORKXYWH, &xo, &yo, &wo, &ho);
+	xo = xo + 4;	 /* to prevent the first character from touching the side of the window */
 	wind_update(BEG_UPDATE);
 	wind_get(w_handle, WF_FIRSTXYWH, &r.g_x, &r.g_y, &r.g_w, &r.g_h);
 	while (r.g_w && r.g_h)
@@ -371,7 +372,6 @@ void redraw(short w_handle, short x, short y, short w, short h)
 			v_hide_c(vdi_handle);
 			set_clip(1, &r);
 			y_base = yo + 1; /* Start display at y + 1, to prevent the first line of text from touching the top of the window */
-			xo = xo + 4;	 /* to prevent the first character from touching the side of the window */
 			xy[0] = r.g_x;
 			xy[1] = r.g_y;
 			xy[2] = xy[0]+r.g_w-1;
