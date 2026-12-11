@@ -470,18 +470,18 @@ static void pkt_print(ohci_t *ohci, urb_priv_t *purb, struct usb_device *dev,
 		long i, len;
 		if(usb_pipecontrol(pipe))
 		{
-			FORCE(("%s: cmd(8):", __FILE__));
+			DEBUG(("%s: cmd(8):", __FILE__));
 			for(i = 0; i < 8 ; i++)
-				FORCE((" %02x", ((unsigned char *)setup)[i]));
-			FORCE(("\r\n"));
+				DEBUG((" %02x", ((unsigned char *)setup)[i]));
+			DEBUG(("\r\n"));
 		}
 		if(transfer_len > 0 && buffer)
 		{
-			FORCE(("%s: data(%ld/%ld):", __FILE__, (purb ? purb->actual_length : 0), transfer_len));
+			DEBUG(("%s: data(%ld/%ld):", __FILE__, (purb ? purb->actual_length : 0), transfer_len));
 			len = usb_pipeout(pipe)? transfer_len : (purb ? purb->actual_length : 0);
 			for(i = 0; i < 16 && i < len; i++)
-				FORCE((" %02x", ((unsigned char *)buffer)[i]));
-			FORCE(("%s\r\n", i < len? "...": ""));
+				DEBUG((" %02x", ((unsigned char *)buffer)[i]));
+			DEBUG(("%s\r\n", i < len? "...": ""));
 		}
 	}
 #endif
@@ -499,14 +499,14 @@ static void ep_print_int_eds(ohci_t *ohci, char *str)
 		ed_p = &(ohci->hcca->int_table[i]);
 		if(*ed_p == 0)
 			continue;
-		FORCE(("%s: %s branch int %2d(%2x):", __FILE__, str, i, i));
+		DEBUG(("%s: %s branch int %2d(%2x):", __FILE__, str, i, i));
 		while(*ed_p != 0 && j--)
 		{
 			ed_t *ed = (ed_t *)cpu2le32((unsigned long)ed_p);
-			FORCE((" ed: %4lx", ed->hwINFO));
+			DEBUG((" ed: %4lx", ed->hwINFO));
 			ed_p = &ed->hwNextED;
 		}
-		FORCE(("\r\n"));
+		DEBUG(("\r\n"));
 	}
 }
 
@@ -687,7 +687,7 @@ static int sohci_submit_job(ohci_t *ohci, urb_priv_t *urb, struct devrequest *se
 	if(!ed)
 	{
 		urb_free_priv(purb_priv);
-		FORCE(("sohci_submit_job: ENOMEM"));
+		DEBUG(("sohci_submit_job: ENOMEM"));
 		return -1;
 	}
 	/* for the private part of the URB we need the number of TDs (size) */
@@ -707,7 +707,7 @@ static int sohci_submit_job(ohci_t *ohci, urb_priv_t *urb, struct devrequest *se
 	if(size > N_URB_TD)
 	{
 		urb_free_priv(purb_priv);
-		FORCE(("need %d TDs, only have %d", size, N_URB_TD));
+		DEBUG(("need %d TDs, only have %d", size, N_URB_TD));
 		return -1;
 	}
 	purb_priv->pipe = pipe;
@@ -724,7 +724,7 @@ static int sohci_submit_job(ohci_t *ohci, urb_priv_t *urb, struct devrequest *se
 		{
 			purb_priv->length = i;
 			urb_free_priv(purb_priv);
-			FORCE(("sohci_submit_job: ENOMEM"));
+			DEBUG(("sohci_submit_job: ENOMEM"));
 			return -1;
 		}
 	}
@@ -1206,7 +1206,7 @@ static void check_status(ohci_t *ohci, td_t *td_list)
 	int cc = TD_CC_GET(cpu2le32(td_list->hwINFO));
 	if(cc)
 	{
-		FORCE(("OHCI usb-%s-%c error: %s (%x)", ohci->slot_name, (char)ohci->ctrl_num + '0', cc_to_string[cc], cc));
+		DEBUG(("OHCI usb-%s-%c error: %s (%x)", ohci->slot_name, (char)ohci->ctrl_num + '0', cc_to_string[cc], cc));
 		if(*phwHeadP & cpu2le32(0x1))
 		{
 			if(lurb_priv && ((td_list->index + 1) < urb_len))
@@ -1288,7 +1288,7 @@ static int takeback_td(ohci_t *ohci, td_t *td_list)
 	cc = TD_CC_GET(tdINFO);
 	if(cc)
 	{
-		FORCE(("OHCI usb-%s-%c error: %s (%x)", ohci->slot_name, (char)ohci->ctrl_num + '0', cc_to_string[cc], cc));
+		DEBUG(("OHCI usb-%s-%c error: %s (%x)", ohci->slot_name, (char)ohci->ctrl_num + '0', cc_to_string[cc], cc));
 		stat = cc_to_error[cc];
 	}
 	/* see if this done list makes for all TD's of current URB,
@@ -1733,7 +1733,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 	urb = (urb_priv_t *)kmalloc(sizeof(urb_priv_t));
 	if(urb == NULL)
 	{
-		FORCE(("submit_common_msg malloc failed"));
+		DEBUG(("submit_common_msg malloc failed"));
 		dev->status = USB_ST_BUF_ERR;
 		unlock_usb(&ohci->job_in_progress);
 		return -1;
@@ -1800,7 +1800,7 @@ static int submit_common_msg(ohci_t *ohci, struct usb_device *dev, unsigned long
 			urb->bounce_buf = bounce_alloc(ohci, req_pad + buf_pad + M68K_CACHE_LINE_SIZE);
 			if (urb->bounce_buf == NULL)
 			{
-				FORCE(("submit_common_msg: bounce alloc failed"));
+				DEBUG(("submit_common_msg: bounce alloc failed"));
 				dev->status = USB_ST_BUF_ERR;
 				kfree(urb);
 				unlock_usb(&ohci->job_in_progress);
