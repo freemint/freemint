@@ -290,6 +290,11 @@ long usb_hub_port_connect_change(struct usb_device *dev, long port, unsigned sho
 		}
 	}
 
+	/* Honour the USB 2.0 spec and meet the 100 ms delay required for
+	 * TATTDB, so the device can stabilize before issuing a reset.
+	 */
+	mdelay(100);
+
 	/* Reset the port */
 	if (hub_port_reset(dev, port) < 0) {
 		DEBUG(("cannot reset port %li!?", port + 1));
