@@ -1241,9 +1241,11 @@ mint_thread(void *arg)
 			DEBUG(("%s(): exec(%s) returned %ld", __FUNCTION__, init_prg, r));
 		}
 # ifdef VERBOSE_BOOT
-		if (r >= 0)
-			boot_print(MSG_init_done);
-		else
+		/* init/GEM was started asynchronously (Pexec 100/106) and may
+		 * already own the screen: a " done!" here would be printed over
+		 * the AES menu bar, so only report failures.
+		 */
+		if (r < 0)
 			boot_printf(MSG_init_error, r);
 # endif
 	}
