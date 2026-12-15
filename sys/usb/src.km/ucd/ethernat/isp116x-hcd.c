@@ -2029,6 +2029,11 @@ ethernat_ioctl(struct ucdif *u, short cmd, long arg)
 			/* No HCD-side limit to expose */
 			return ENOSYS;
 		}
+		case COMPANION_ATTACHED :
+		{
+			/* Not used. Only opcode acknowledge */
+			break;
+		}
 		default:
 		{
 			return ENOSYS;

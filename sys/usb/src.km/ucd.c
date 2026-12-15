@@ -92,7 +92,21 @@ ucd_register(struct ucdif *a, struct usb_device **dev)
 	allucdifs = a;
 
 	usb_hub_init(hub);
-	
+
+	/* If an OHCI driver just became available, ask every EHCI
+	 * to complete any port hand-offs it had to postponed at its
+	 * own init time because no companion driver was loaded yet.
+	 * This removes the EHCI-before-OHCI load-order dependency.
+	 */
+	if (strncmp(a->name, "ohci", 4) == 0)
+	{
+		for (list = allucdifs; list; list = list->next)
+		{
+			if (list != a && strncmp(list->name, "ehci", 4) == 0)
+				(void)(*list->ioctl)(list, COMPANION_ATTACHED, 0);
+		}
+	}
+
 	return 0;
 }
 

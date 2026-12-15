@@ -45,6 +45,7 @@
 #define SUBMIT_BULK_MSG		(('U'<< 8) | 3)
 #define SUBMIT_INT_MSG		(('U'<< 8) | 4)
 #define GET_MAX_XFER_SIZE	(('U'<< 8) | 5)
+#define COMPANION_ATTACHED	(('U'<< 8) | 6)
 
 struct bulk_msg
 {

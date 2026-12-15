@@ -2549,6 +2549,11 @@ ohci_ioctl(struct ucdif *u, short cmd, long arg)
 			*(unsigned long *)arg = limit;
 			break;
 		}
+		case COMPANION_ATTACHED:
+		{
+			/* Not used. Only opcode acknowledge */
+			break;
+		}
 		default:
 		{
 			return ENOSYS;
