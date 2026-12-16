@@ -457,7 +457,7 @@ kern_get_stat (SIZEBUF **buffer, const struct proc *p)
 {
 	SIZEBUF *info;
 	ulong len = 64;
-	ulong all_systime = 0, all_usrtime = 0, all_nice = 0;
+	ulong all_systime = 0, all_usrtime = 0, all_nice = 0, idle;
 
 	info = kmalloc (sizeof (*info) + len);
 	if (!info)
@@ -472,13 +472,16 @@ kern_get_stat (SIZEBUF **buffer, const struct proc *p)
 		}
 	}
 
-# define cpus 1L
+	/* The 5 ms timer (arch/intr.S) adds 5 to curproc->usrtime or
+	 * ->systime, so these are milliseconds: report jiffies.  pid 0 only
+	 * runs when nothing else can, so its time is the idle time. */
+	idle = rootproc->systime + rootproc->usrtime;
 
 	info->len = ksprintf (info->buf, len, "cpu \t%9lu %9lu %9lu %9lu\n",
-		              all_usrtime,
+			      all_usrtime / 5,
 			      all_nice,
-			      all_systime,
-			      jiffies * cpus - (all_usrtime + all_nice + all_systime));
+			      all_systime / 5,
+			      idle / 5);
 
 	*buffer = info;
 	return 0;
