@@ -450,13 +450,20 @@ kern_get_meminfo (SIZEBUF **buffer, const struct proc *p)
  * cpu:  user_j  nice_j  sys_j  other_j
  * The _j-values are the number of jiffies the CPU spent in the user, sys, ... mode.
  *
+ * disk: reads  read_KB  writes  written_KB
+ *       through the block cache's rwabs wrappers (FAT, ext2 on real disks)
+ * file: reads  read_KB  writes  written_KB
+ *       Fread/Fwrite on files of real drives, any filesystem
+ *
  * Other lines will be introduced as soon as they are needed.
  */
 long
 kern_get_stat (SIZEBUF **buffer, const struct proc *p)
 {
+	extern ulong bio_stat_rreq, bio_stat_wreq, bio_stat_rkb, bio_stat_wkb;
+	extern ulong file_stat_rreq, file_stat_wreq, file_stat_rbytes, file_stat_wbytes;
 	SIZEBUF *info;
-	ulong len = 64;
+	ulong len = 200;
 	ulong all_systime = 0, all_usrtime = 0, all_nice = 0, idle;
 
 	info = kmalloc (sizeof (*info) + len);
@@ -477,11 +484,18 @@ kern_get_stat (SIZEBUF **buffer, const struct proc *p)
 	 * runs when nothing else can, so its time is the idle time. */
 	idle = rootproc->systime + rootproc->usrtime;
 
-	info->len = ksprintf (info->buf, len, "cpu \t%9lu %9lu %9lu %9lu\n",
+	info->len = ksprintf (info->buf, len,
+			      "cpu \t%9lu %9lu %9lu %9lu\n"
+			      "disk\t%9lu %9lu %9lu %9lu\n"
+			      "file\t%9lu %9lu %9lu %9lu\n",
 			      all_usrtime / 5,
 			      all_nice,
 			      all_systime / 5,
-			      idle / 5);
+			      idle / 5,
+			      bio_stat_rreq, bio_stat_rkb,
+			      bio_stat_wreq, bio_stat_wkb,
+			      file_stat_rreq, file_stat_rbytes >> 10,
+			      file_stat_wreq, file_stat_wbytes >> 10);
 
 	*buffer = info;
 	return 0;

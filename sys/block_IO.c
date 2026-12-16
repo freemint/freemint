@@ -384,6 +384,24 @@ static UNIT *	bio_unit_get		(DI *di, ulong sector, ulong size, long *err);
 /****************************************************************************/
 /* BEGIN rwabs wrapper */
 
+/* disk traffic, reported in /kern/stat */
+ulong bio_stat_rreq, bio_stat_wreq, bio_stat_rkb, bio_stat_wkb;
+
+static void
+bio_account (ushort rw, ulong size)
+{
+	if (rw & 1)
+	{
+		bio_stat_wreq++;
+		bio_stat_wkb += size >> 10;
+	}
+	else
+	{
+		bio_stat_rreq++;
+		bio_stat_rkb += size >> 10;
+	}
+}
+
 static long _cdecl
 rwabs_log (DI *di, ushort rw, void *buf, ulong size, ulong rec)
 {
@@ -391,6 +409,7 @@ rwabs_log (DI *di, ushort rw, void *buf, ulong size, ulong rec)
 	register ulong recno;
 
 	add_blkdev_randomness (di->drv);
+	bio_account (rw, size);
 
 //	if (rw && (di->mode & BIO_WP_MODE))
 //	{
@@ -423,6 +442,7 @@ rwabs_log_lrec (DI *di, ushort rw, void *buf, ulong size, ulong rec)
 	register ulong recno;
 
 	add_blkdev_randomness (di->drv);
+	bio_account (rw, size);
 
 //	if (rw && (di->mode & BIO_WP_MODE))
 //	{
@@ -456,6 +476,7 @@ rwabs_xhdi (DI *di, ushort rw, void *buf, ulong size, ulong rec)
 	register long r;
 
 	add_blkdev_randomness (di->drv);
+	bio_account (rw, size);
 
 //	if (rw && (di->mode & BIO_WP_MODE))
 //	{
