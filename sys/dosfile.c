@@ -16,6 +16,7 @@
 
 # include "libkern/libkern.h"
 # include "mint/asm.h"
+# include "mint/dcntl.h"
 # include "mint/filedesc.h"
 # include "mint/ioctl.h"
 # include "mint/iov.h"
@@ -255,7 +256,45 @@ sys_f_close (short fd)
 /* file traffic on real drives, reported in /kern/stat */
 ulong file_stat_rreq, file_stat_wreq, file_stat_rbytes, file_stat_wbytes;
 
-# define FILE_STAT_DRIVE(f)	((f)->dev != &sockdev && (f)->fc.dev < NUM_DRIVES && (f)->fc.dev != UNIDRV)
+/* network filesystems (NFS) carry their file traffic over the network:
+ * ask each filesystem once and keep the answer */
+static FILESYS *netfs_fs[8];
+static char netfs_is[8];
+static short netfs_n;
+
+static int
+file_on_netfs (FILEPTR *f)
+{
+	FILESYS *fs = f->fc.fs;
+	struct fs_info info;
+	short i;
+
+	if (!fs)
+		return 0;
+	for (i = 0; i < netfs_n; i++)
+		if (netfs_fs[i] == fs)
+			return netfs_is[i];
+
+	info.type = 0;
+	info.type_asc[0] = '\0';
+	if (xfs_fscntl (fs, &f->fc, "", FS_INFO, (long) &info) < 0)
+	{
+		info.type = 0;
+		info.type_asc[0] = '\0';
+	}
+	info.type_asc[sizeof (info.type_asc) - 1] = '\0';
+	i = (info.type & 0xffff0000L) == _MAJOR_NFS || strstr (info.type_asc, "network");
+
+	if (netfs_n < 8)
+	{
+		netfs_fs[netfs_n] = fs;
+		netfs_is[netfs_n++] = i;
+	}
+	return i;
+}
+
+# define FILE_ON_DRIVE(f)	((f)->dev != &sockdev && (f)->fc.dev < NUM_DRIVES && (f)->fc.dev != UNIDRV)
+# define FILE_STAT_DRIVE(f)	(FILE_ON_DRIVE (f) && !file_on_netfs (f))
 
 long _cdecl
 sys_f_read (short fd, long count, void *buf)
@@ -290,7 +329,7 @@ sys_f_read (short fd, long count, void *buf)
 		file_stat_rbytes += r;
 		get_curproc()->io_rdisk += r;
 	}
-	else if (r > 0 && f->dev == &sockdev)
+	else if (r > 0 && (f->dev == &sockdev || file_on_netfs (f)))
 		get_curproc()->io_rnet += r;
 	return r;
 }
@@ -347,7 +386,7 @@ sys_f_write (short fd, long count, const void *buf)
 			file_stat_wbytes += r;
 			get_curproc()->io_wdisk += r;
 		}
-		else if (r > 0 && f->dev == &sockdev)
+		else if (r > 0 && (f->dev == &sockdev || file_on_netfs (f)))
 			get_curproc()->io_wnet += r;
 	}
 
