@@ -288,7 +288,10 @@ sys_f_read (short fd, long count, void *buf)
 	{
 		file_stat_rreq++;
 		file_stat_rbytes += r;
+		get_curproc()->io_rdisk += r;
 	}
+	else if (r > 0 && f->dev == &sockdev)
+		get_curproc()->io_rnet += r;
 	return r;
 }
 
@@ -342,7 +345,10 @@ sys_f_write (short fd, long count, const void *buf)
 		{
 			file_stat_wreq++;
 			file_stat_wbytes += r;
+			get_curproc()->io_wdisk += r;
 		}
+		else if (r > 0 && f->dev == &sockdev)
+			get_curproc()->io_wnet += r;
 	}
 
 	if (r < 0)

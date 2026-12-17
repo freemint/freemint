@@ -292,6 +292,14 @@ struct proc
 
 	ulong	stack_magic;		/* to detect stack overflows	*/
 	char	stack[STKSIZE+4];	/* stack for system calls	*/
+
+	/* bytes this process read and wrote, see /kern/<pid>/io; after
+	 * the stack so that no older field moves
+	 */
+	ulong	io_rdisk;		/**< read from files on drives	*/
+	ulong	io_wdisk;		/**< written to files on drives	*/
+	ulong	io_rnet;		/**< received through sockets	*/
+	ulong	io_wnet;		/**< sent through sockets	*/
 };
 
 

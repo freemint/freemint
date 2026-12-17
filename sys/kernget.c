@@ -1171,6 +1171,28 @@ kern_procdir_get_stat (SIZEBUF **buffer, const struct proc *p)
 	return 0;
 }
 
+/* bytes the process read and wrote: files on drives and sockets */
+long
+kern_procdir_get_io (SIZEBUF **buffer, const struct proc *p)
+{
+	SIZEBUF *info;
+	ulong len = 128;
+
+	info = kmalloc (sizeof (*info) + len);
+	if (!info)
+		return ENOMEM;
+
+	info->len = ksprintf (info->buf, len,
+				"read_bytes: %lu\n"
+				"write_bytes: %lu\n"
+				"net_rx_bytes: %lu\n"
+				"net_tx_bytes: %lu\n",
+				p->io_rdisk, p->io_wdisk, p->io_rnet, p->io_wnet);
+
+	*buffer = info;
+	return 0;
+}
+
 /**
  * This one gets information about the used pages of the process.
  * Uiuiui! WHAT A HACK !!

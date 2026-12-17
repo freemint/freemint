@@ -84,6 +84,7 @@ fork_proc1 (struct proc *p1, long flags, long *err)
 	p2->ctxt[CURRENT].ssp = p2->sysstack;
 	p2->ctxt[SYSCALL].ssp = (long) (p2->stack + ISTKSIZE);
 	p2->stack_magic = STACK_MAGIC;
+	p2->io_rdisk = p2->io_wdisk = p2->io_rnet = p2->io_wnet = 0;
 	p2->alarmtim = 0;
 	p2->curpri = p2->pri;
 	p2->slices = SLICES (p2->pri);

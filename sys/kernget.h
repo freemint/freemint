@@ -62,6 +62,7 @@ long kern_procdir_get_fname	(SIZEBUF **buffer, const struct proc *p);
 long kern_procdir_get_meminfo	(SIZEBUF **buffer, const struct proc *p);
 long kern_procdir_get_stat	(SIZEBUF **buffer,       const struct proc *p);
 long kern_procdir_get_statm     (SIZEBUF **buffer,	 const struct proc *p);
+long kern_procdir_get_io	(SIZEBUF **buffer, const struct proc *p);
 long kern_procdir_get_status	(SIZEBUF **buffer, const struct proc *p);
 
 # endif

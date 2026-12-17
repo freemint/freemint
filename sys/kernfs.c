@@ -283,6 +283,7 @@ static KTAB *rootdir = &_rootdir;
 # define PROCDIR_STATM		0x0c
 # define PROCDIR_MEMINFO	0x0d
 # define PROCDIR_FNAME		0x0e
+# define PROCDIR_IO		0x0f
 
 static KENTRY __procdir [] =
 {
@@ -294,6 +295,7 @@ static KENTRY __procdir [] =
 	{ PROCDIR_EXE,		S_IFLNK | 0500,	"exe",		kern_get_unimplemented	},
 	{ PROCDIR_FD,		S_IFDIR | 0500,	"fd",		kern_get_unimplemented	},
 	{ PROCDIR_FNAME,	S_IFREG | 0444,	"fname",	kern_procdir_get_fname	},
+	{ PROCDIR_IO,		S_IFREG | 0444,	"io",		kern_procdir_get_io	},
 	{ PROCDIR_MEM,		S_IFREG | 0600,	"mem",		kern_get_unimplemented	},
 	{ PROCDIR_MEMINFO,	S_IFREG | 0444,	"meminfo",	kern_procdir_get_meminfo},
 	{ PROCDIR_ROOT,		S_IFLNK | 0700,	"root",		kern_get_unimplemented	},

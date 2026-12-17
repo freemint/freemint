@@ -597,7 +597,10 @@ sys_sendto (short fd, char *buf, long buflen, long flags, const struct sockaddr 
 	if (so->state == SS_VIRGIN)
 		return EINVAL;
 	
-	return (*so->ops->send)(so, iov, 1, fp->flags & O_NDELAY, flags, addr, addrlen);
+	r = (*so->ops->send)(so, iov, 1, fp->flags & O_NDELAY, flags, addr, addrlen);
+	if (r > 0)
+		p->io_wnet += r;
+	return r;
 }
 
 long _cdecl
@@ -625,9 +628,12 @@ sys_sendmsg (short fd, const struct msghdr *msg, long flags)
 	}
 #endif
 	
-	return (*so->ops->send)(so, msg->msg_iov, msg->msg_iovlen,
+	r = (*so->ops->send)(so, msg->msg_iov, msg->msg_iovlen,
 				fp->flags & O_NDELAY, flags,
 				msg->msg_name, msg->msg_namelen);
+	if (r > 0)
+		p->io_wnet += r;
+	return r;
 }
 
 long _cdecl
@@ -653,6 +659,8 @@ sys_recvfrom (short fd, char *buf, long buflen, long flags, struct sockaddr *add
 		addrlen16 = *addrlen;
 	
 	r = (*so->ops->recv)(so, iov, 1, fp->flags & O_NDELAY, flags, addr, &addrlen16);
+	if (r > 0)
+		p->io_rnet += r;
 	
 	if (addrlen)
 		*addrlen = addrlen16;
@@ -685,6 +693,8 @@ sys_recvmsg (short fd, struct msghdr *msg, long flags)
 				fp->flags & O_NDELAY, flags,
 				msg->msg_name, &namelen);
 	msg->msg_namelen = namelen;
+	if (r > 0)
+		p->io_rnet += r;
 	return r;
 }
 
