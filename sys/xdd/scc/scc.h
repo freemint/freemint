@@ -42,13 +42,8 @@ struct scc
 	volatile uchar	sccdat;		/* a = 0xffff8c83 b = 0xffff8c87 */
 };
 
-# if 1
-# define scca	((SCC *) 0x00ff8c80L)
-# define sccb	((SCC *) 0x00ff8c84L)
-# else
 # define scca	((SCC *) 0xffff8c80L)
 # define sccb	((SCC *) 0xffff8c84L)
-# endif
 
 /* Control Register */
 

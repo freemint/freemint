@@ -2647,9 +2647,9 @@ scc_open (FILEPTR *f)
 		{
 			/* select the right port */
 			
-# define _giselect	((volatile uchar *) 0x00ff8800)
-# define _giread	((volatile uchar *) 0x00ff8800)
-# define _giwrite	((volatile uchar *) 0x00ff8802)
+# define _giselect	((volatile uchar *) 0xffff8800L)
+# define _giread	((volatile uchar *) 0xffff8800L)
+# define _giwrite	((volatile uchar *) 0xffff8802L)
 		
 			ushort sr = splhigh ();
 			
