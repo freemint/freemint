@@ -20,6 +20,14 @@ controls which limit or capability is being queried, as follows:
 	2	return max. number of open files per process
 	3	return number of supplementary group id's
 	4	return max. number of processes per user
+	5	return number of clock ticks per second
+	6	return size of a memory page in bytes
+	7	return number of available (free) physical memory pages
+	8	return suggested buffer size for getpwnam_r() and friends
+	9	return suggested buffer size for getgrnam_r() and friends
+	10	return total number of physical memory pages
+	11	return number of processors configured (always 1)
+	12	return number of processors online (always 1)
 .fi
 If any of these items are unlimited, then 0x7fffffffL is returned.
 .SH "SEE ALSO"

@@ -591,13 +591,15 @@ foundtimer:
 #define _SC_GETPW_R_SIZE_MAX	8 /* passwd buffer size */
 #define _SC_GETGR_R_SIZE_MAX	9 /* group buffer size */
 #define _SC_PHYS_PAGES	10	/* physical pages */
+#define _SC_NPROCESSORS_CONF	11 /* processors configured */
+#define _SC_NPROCESSORS_ONLN	12 /* processors online */
 
 long _cdecl
 sys_s_ysconf (int which)
 {
 	switch (which)
 	{
-		case _SC_LAST:	return 10;
+		case _SC_LAST:	return 12;
 		case  _SC_MEMR_MAX:	return UNLIMITED;
 		case  _SC_ARG_MAX:	return 32767; /* matches ARG_MAX */
 		case  _SC_OPEN_MAX:	return NDFILE;
@@ -609,6 +611,8 @@ sys_s_ysconf (int which)
 		case  _SC_GETPW_R_SIZE_MAX:	return 1024;
 		case  _SC_GETGR_R_SIZE_MAX:	return 1024;
 		case  _SC_PHYS_PAGES:	return totalphysmem() / PAGESIZE;
+		case  _SC_NPROCESSORS_CONF:
+		case  _SC_NPROCESSORS_ONLN:	return 1;
 		default:	return ENOSYS;
 	}
 }
