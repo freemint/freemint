@@ -344,6 +344,82 @@ fitin_root(GRECT *r)
 		r->g_h = w->g_h;
 }
 
+/*
+ * A desktop work area set by a program, such as a taskbar:
+ * wind_set(0, WF_WORKXYWH, x, y, w, h) limits the work area to that
+ * rectangle; -1,-1,-1,-1 or the program quitting gives it back.
+ */
+static GRECT root_base_wa;		/* the area without it */
+static bool root_base_set;
+static GRECT root_req;
+static struct xa_client *root_req_owner;
+
+static void
+apply_root_req(void)
+{
+	GRECT wa;
+	struct xa_window *w;
+
+	if (!root_window)
+		return;
+	if (!root_base_set)
+	{
+		root_base_wa = root_window->wa;
+		root_base_set = true;
+	}
+	wa = root_base_wa;
+	if (root_req_owner)
+	{
+		short x1 = wa.g_x > root_req.g_x ? wa.g_x : root_req.g_x;
+		short y1 = wa.g_y > root_req.g_y ? wa.g_y : root_req.g_y;
+		short x2 = wa.g_x + wa.g_w, y2 = wa.g_y + wa.g_h;
+
+		if (root_req.g_x + root_req.g_w < x2)
+			x2 = root_req.g_x + root_req.g_w;
+		if (root_req.g_y + root_req.g_h < y2)
+			y2 = root_req.g_y + root_req.g_h;
+		if (x2 - x1 >= 64 && y2 - y1 >= 64)	/* nothing silly */
+		{
+			wa.g_x = x1;
+			wa.g_y = y1;
+			wa.g_w = x2 - x1;
+			wa.g_h = y2 - y1;
+		}
+	}
+	root_window->wa = wa;
+	root_window->rwa = wa;
+	for (w = window_list; w; w = w->next)
+		if (w != root_window)
+			fitin_root(&w->max);
+}
+
+void
+set_root_workarea(struct xa_client *client, const GRECT *r)
+{
+	if (r->g_x == -1 && r->g_y == -1 && r->g_w == -1 && r->g_h == -1)
+	{
+		if (root_req_owner && root_req_owner != client)
+			return;
+		root_req_owner = NULL;
+	}
+	else
+	{
+		root_req = *r;
+		root_req_owner = client;
+	}
+	apply_root_req();
+}
+
+void
+root_workarea_exit(struct xa_client *client)
+{
+	if (root_req_owner == client)
+	{
+		root_req_owner = NULL;
+		apply_root_req();
+	}
+}
+
 void
 inside_minmax(GRECT *r, struct xa_window *wind)
 {
@@ -2187,7 +2263,9 @@ void set_standard_point(struct xa_client *client)
 
 		//GRECT rc = screen.r;
 		//update_windows_below(0, &rc, &rc, window_list, NULL);
-		root_window->rwa = root_window->wa;
+		root_base_wa = root_window->wa;	/* keep a set work area */
+		root_base_set = true;
+		apply_root_req();
 
 		if (get_desktop()->owner == C.Aes)
 		{

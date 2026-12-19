@@ -304,6 +304,14 @@ XA_wind_set(int lock, struct xa_client *client, AESPB *pb)
 		case WF_WHEEL:
 		case WF_OPTS:
 			break;
+		case WF_WORKXYWH:		/* the desktop work area */
+			if (wind == 0)
+			{
+				set_root_workarea(client, (const GRECT *)(pb->intin + 2));
+				pb->intout[0] = 1;
+				return XAC_DONE;
+			}
+			/* fall through */
 		default:
 			DIAGS(("WARNING:wind_set for %s: Invalid window handle %d", c_owner(client), wind));
 			pb->intout[0] = 0;	/* Invalid window handle, return error */
