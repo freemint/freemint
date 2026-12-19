@@ -357,7 +357,7 @@ aranym_ioctl (struct ucdif *u, short cmd, long arg)
 		{
 			return ENOSYS;
 		}
-	}	
+	}
 	return ret;
 }
 
