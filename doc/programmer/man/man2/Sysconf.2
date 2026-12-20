@@ -20,6 +20,13 @@ controls which limit or capability is being queried, as follows:
 	2	return max. number of open files per process
 	3	return number of supplementary group id's
 	4	return max. number of processes per user
+	5	return number of clock ticks per second
+	6	return size of a memory page in bytes
+	7	return total number of physical pages
+		(number of free pages up to FreeMiNT 1.18)
+	8	return size of the password entry buffer
+	9	return size of the group entry buffer
+	10	return number of available (free) physical pages
 .fi
 If any of these items are unlimited, then 0x7fffffffL is returned.
 .SH "SEE ALSO"
