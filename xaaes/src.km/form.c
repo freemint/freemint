@@ -533,7 +533,11 @@ Form_Button(XA_TREE *wt,
 				obj_draw(wt, v, pf, -2, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);
 			}
 			wt->focus = obj;
-			obj_draw(wt, v, obj, 0, NULL, *rl, DRW_CURSOR);
+			/*
+			 * -2: draw from the root. DRW_CURSOR XORs the text cursor,
+			 * which only comes out right on freshly painted pixels.
+			 */
+			obj_draw(wt, v, obj, -2, NULL, *rl, DRW_CURSOR);
 		}
 	}	/*/if ( ((flags & (OF_SELECTABLE|OF_EDITABLE)) || (fbflags & FBF_CHANGE_FOCUS)) && !(state & OS_DISABLED) ) */
 
@@ -993,20 +997,23 @@ g_slist:
 	{
 		if (!same_aesobj(&wt->focus, &new_focus))
 		{
-			short md = 0;
 			struct xa_aes_object pf = wt->focus;
 			wt->focus = new_focus;
-			if (aesobj_edit(&new_focus))
-				md = DRW_CURSOR;
+			/*
+			 * Makes c_state non-zero, so display_object() draws the caret
+			 * even if the application never called objc_edit(ED_INIT)
+			 */
 			wt->e.c_state |= OB_CURS_EOR;
 			if (valid_aesobj(&pf))
 			{
 				/* -2: draw from the root, see Setup_form_do() */
 				obj_draw(wt, v, pf, -2, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);
 			}
-			if( !(new_focus.ob->ob_state & OS_SELECTED) )
-				md |= DRAW_FOCUS;
-			obj_draw(wt, v, new_focus, 0, NULL, *rl, md);
+			/*
+			 * -2: draw from the root. DRW_CURSOR XORs the text cursor,
+			 * which only comes out right on freshly painted pixels.
+			 */
+			obj_draw(wt, v, new_focus, -2, NULL, *rl, DRW_CURSOR);
 		}
 		if( new_focus.ob->ob_type == G_SLIST )
 		{

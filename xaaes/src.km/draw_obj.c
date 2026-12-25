@@ -745,8 +745,7 @@ display_object(int lock, XA_TREE *wt, struct xa_vdi_settings *v, struct xa_aes_o
 	}
 
 	/* Call the appropriate display routine */
-	if( !(flags & DRAW_FOCUS) )
-		(*drawer)(wt, v);
+	(*drawer)(wt, v);
 
 	if (t != G_PROGDEF)
 	{
