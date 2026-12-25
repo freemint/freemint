@@ -738,20 +738,10 @@ display_object(int lock, XA_TREE *wt, struct xa_vdi_settings *v, struct xa_aes_o
 #endif
 #endif
 
-	if( !(flags & UNDRAW_FOCUS) && screen.planes > 1 )	/* else on TT/ST-high checked is not visible if selected */
+	if (screen.planes == 1)	/* else on TT/ST-high checked is not visible if selected */
 	{
-		wmode = MD_TRANS;
+		wmode = MD_REPLACE;
 		(*v->api->wr_mode)(v, wmode);
-	}
-	else
-	{
-		if (flags & UNDRAW_FOCUS)
-			do_object_cursor(v, &sr, (wt->wind->dial & created_for_TOOLBAR) ? 2 : 0);
-		else
-		{
-			wmode = MD_REPLACE;
-			(*v->api->wr_mode)(v, wmode);
-		}
 	}
 
 	/* Call the appropriate display routine */

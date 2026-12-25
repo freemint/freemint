@@ -228,7 +228,12 @@ Setup_form_do(struct xa_client *client,
 
 	if( valid_aesobj( &wt->focus ) && edobj.item != wt->focus.item )
 	{
-		obj_draw(wt, client->vdi_settings, wt->focus, 0, NULL, NULL, UNDRAW_FOCUS);
+		/*
+		 * -2: draw from the root. The caret sits on the object's outline,
+		 * which is not necessarily redrawn with the object (e.g. due to
+		 * transparency), so the background has to be redrawn too.
+		 */
+		obj_draw(wt, client->vdi_settings, wt->focus, -2, NULL, NULL, UNDRAW_FOCUS);
 	}
 	wt->focus = edobj;
 	/*
@@ -524,7 +529,8 @@ Form_Button(XA_TREE *wt,
 			}
 			if (valid_aesobj(&pf))
 			{
-				obj_draw(wt, v, pf, 0, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);
+				/* -2: draw from the root, see Setup_form_do() */
+				obj_draw(wt, v, pf, -2, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);
 			}
 			wt->focus = obj;
 			obj_draw(wt, v, obj, 0, NULL, *rl, DRW_CURSOR);
@@ -995,7 +1001,8 @@ g_slist:
 			wt->e.c_state |= OB_CURS_EOR;
 			if (valid_aesobj(&pf))
 			{
-				obj_draw(wt, v, pf, 0, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);		/* remove cursor+focus */
+				/* -2: draw from the root, see Setup_form_do() */
+				obj_draw(wt, v, pf, -2, NULL, *rl, UNDRAW_FOCUS|DRW_CURSOR);
 			}
 			if( !(new_focus.ob->ob_state & OS_SELECTED) )
 				md |= DRAW_FOCUS;
