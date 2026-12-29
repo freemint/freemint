@@ -1590,37 +1590,50 @@ XA_wind_get(int lock, struct xa_client *client, AESPB *pb)
 		break;
 
 	case WF_TOP:
-		w = S.focus;
-		if (!w)
-			w = TOP_WINDOW;
+	{
+		struct xa_window *below;
 
 		o[1] = o[2] = 0;
 		o[3] = o[4] = -1;
 
-		if (w)
+		w = S.focus;
+		if (w && w != root_window)
 		{
-			if (w != root_window)
-			{
-				DIAG((D_w, client, " -- top window=%d, owner='%s'", w->handle, w->owner->name));
-				o[1] = w->handle;
-				o[2] = w->owner->p->pid;
-
-				if (w->next && w->next != root_window)
-				{
-					o[3] = w->next->handle;
-					o[4] = w->next->owner->p->pid;
-				}
-				else
-					o[3] = -1, o[4] = 0;
-			}
+			DIAG((D_w, client, " -- top window=%d, owner='%s'", w->handle, w->owner->name));
+			o[1] = w->handle;
+			o[2] = w->owner->p->pid;
+			below = w->next;
 		}
 		else
 		{
-			DIAGS(("ERROR: empty window list!!"));
-			o[1] = 0;		/* No windows open - return an error */
-			o[0] = 0;
+			/*
+			 * No window is active: nothing has the focus (e.g. the
+			 * application in front has only a menu bar), or the desktop
+			 * has it. Like N.AES, report top 0 and the highest window
+			 * in the stack as "below".
+			 */
+			below = TOP_WINDOW;
+			if (!below && !w)
+			{
+				DIAGS(("ERROR: empty window list!!"));
+				o[0] = 0;	/* No windows open - return an error */
+				break;
+			}
 		}
+
+		/* Hidden windows are not reported as "below", like N.AES */
+		while (below && below != root_window && is_hidden(below))
+			below = below->next;
+
+		if (below && below != root_window)
+		{
+			o[3] = below->handle;
+			o[4] = below->owner->p->pid;
+		}
+		else if (o[1])
+			o[4] = 0;
 		break;
+	}
 
 	/* AES4 compatible stuff */
 	case WF_OWNER:
