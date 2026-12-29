@@ -252,6 +252,11 @@ sys_f_close (short fd)
 	return r;
 }
 
+/* file traffic on real drives, reported in /kern/stat */
+ulong file_stat_rreq, file_stat_wreq, file_stat_rbytes, file_stat_wbytes;
+
+# define FILE_STAT_DRIVE(f)	((f)->dev != &sockdev && (f)->fc.dev < NUM_DRIVES && (f)->fc.dev != UNIDRV)
+
 long _cdecl
 sys_f_read (short fd, long count, void *buf)
 {
@@ -278,7 +283,13 @@ sys_f_read (short fd, long count, void *buf)
 		return tty_read (f, buf, count);
 
 	TRACELOW (("Fread: %ld bytes from handle %d to %p", count, fd, buf));
-	return xdd_read (f, buf, count);
+	r = xdd_read (f, buf, count);
+	if (r > 0 && FILE_STAT_DRIVE (f))
+	{
+		file_stat_rreq++;
+		file_stat_rbytes += r;
+	}
+	return r;
 }
 
 long _cdecl
@@ -327,6 +338,11 @@ sys_f_write (short fd, long count, const void *buf)
 	{
 		TRACELOW (("Fwrite: %ld bytes to handle %d", count, fd));
 		r = xdd_write (f, buf, count);
+		if (r > 0 && FILE_STAT_DRIVE (f))
+		{
+			file_stat_wreq++;
+			file_stat_wbytes += r;
+		}
 	}
 
 	if (r < 0)
