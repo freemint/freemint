@@ -672,6 +672,7 @@ exit_client(int lock, struct xa_client *client, int code, bool pexit, bool detac
 	 * Clear if client was exclusively waiting for mouse input
 	 */
 	client->status |= CS_EXITING;
+	root_workarea_exit(client);
 
 	if (client != C.Hlp) {
 		cancel_winctxt_popup(lock, NULL, client);

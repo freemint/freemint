@@ -73,6 +73,8 @@ bool _cdecl	close_window(int lock, struct xa_window *wind);
 int  _cdecl	open_window(int lock, struct xa_window *w, GRECT r);
 void _cdecl	send_wind_to_bottom(int lock, struct xa_window *w);
 void set_standard_point(struct xa_client *client);
+void set_root_workarea(struct xa_client *client, const GRECT *r);
+void root_workarea_exit(struct xa_client *client);
 void toggle_menu(int lock, short md);
 void _cdecl	move_window(int lock, struct xa_window *wind, bool blit, WINDOW_STATUS newstate, short x, short y, short w, short h);
 void _cdecl	delete_window(int lock, struct xa_window *wind);
