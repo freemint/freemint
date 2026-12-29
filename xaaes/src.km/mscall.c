@@ -22,8 +22,7 @@ void showm(void)
 
 void forcem(void)
 {
-	if (MsCnt > 0)
-		v_show_c(C.P_handle, 0);
+	v_show_c(C.P_handle, 0);
 	MsCnt = 0;
 }
 
