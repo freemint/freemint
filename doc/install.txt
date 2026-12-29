@@ -22,7 +22,18 @@ Requirements:
   NVDI used to required if you wanted to run TT/Falcon kernel or higher
   with memory protection but this is no longer the case.
 
-  NVDI must always be placed before mint*.prg in the AUTO folder!
+  Always use this order in the AUTO folder and leave out what you don't use:
+
+    fvdi.prg, nvdi.prg, mint*.prg
+
+  To use both, remove NVDI's own screen drivers (gemsys/nvdidrv?.sys),
+  otherwise NVDI does not use fVDI.
+
+  The ARAnyM snapshot does not use the AUTO folder, it starts fVDI from
+  mint.cnf. To use NVDI with it, uncomment these lines after fVDI:
+
+    cd c:/
+    exec u:/c/nvdi.prg
 
 
 First installation:

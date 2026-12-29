@@ -100,7 +100,18 @@ s|^01r aranym.sys mode 1024x768x32@72 irq accelerate xxxxxxx$|01r aranym.sys mod
 FVDISED
 mkdir -p "$ROOT/gemsys"
 cp "$FVDI_DIR/gemsys/aranym.sys" "$ROOT/gemsys/aranym.sys"
-sed -e "/^#exec u:\/opt\/GEM\/gluestik\/gluestik.prg/a#echo\n\nexec u:\/c\/fvdi\/fvdi.prg" "$MINTDIR/mint.cnf" > "$MINTDIR/mint.cnf.tmp" && mv "$MINTDIR/mint.cnf.tmp" "$MINTDIR/mint.cnf"
+sed -i -f - "$MINTDIR/mint.cnf" <<'MINTCNFSED'
+/^#exec u:\/opt\/GEM\/gluestik\/gluestik\.prg/a\
+#echo\
+\
+exec u:/c/fvdi/fvdi.prg\
+\
+# This ARAnyM snapshot does not use the AUTO folder, so NVDI has to be started\
+# from here, after fVDI. Install NVDI to C:, remove its own screen drivers\
+# (gemsys/nvdidrv?.sys) and uncomment both lines.\
+#cd c:/\
+#exec u:/c/nvdi.prg
+MINTCNFSED
 
 mkdir -p "$SYSROOT/bin"
 cp "$ARANYM_DIR/nfeth-config/eth0-config.sh" "$SYSROOT/bin"

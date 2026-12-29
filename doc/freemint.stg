@@ -722,7 +722,27 @@ created for easy upgrading of an already existing setup.
   NVDI used to required if you wanted to run TT/Falcon kernel or higher
   with @{"memory protection" link mem_prot} but this is no longer the case.
 
-  NVDI must always be placed @{B}before@{0} mint*.prg in the AUTO folder!
+  Always use this order in the AUTO folder and leave out what you don't use:
+
+    fvdi.prg, nvdi.prg, mint*.prg
+
+  To use both, remove NVDI's own screen drivers (gemsys/nvdidrv?.sys),
+  otherwise NVDI does not use fVDI.
+
+  NVDI has to be started before FreeMiNT for two reasons:
+  - Without fVDI, it hooks GEMDOS to speed up text output. Started after
+    FreeMiNT, text redirected to a file or pipe may end up on the screen.
+  - FreeMiNT kills it if KERN_SECURITY_LEVEL is 1 or higher, unless its
+    program flags are set to global memory.
+
+  The ARAnyM snapshot does not use the AUTO folder, it starts fVDI from
+  mint.cnf. To use NVDI with it, uncomment these lines after fVDI:
+
+    cd c:/
+    exec u:/c/nvdi.prg
+
+  Do the same on other machines if an older fVDI crashes when it is started
+  before FreeMiNT.
 
 
 @{U}First installation:@{0}
